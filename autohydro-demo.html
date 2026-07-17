@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Tampilan dokumentasi AutoHydro dengan data simulasi">
+  <title>AutoHydro Control System V1 — Demo</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, "Segoe UI", sans-serif;
+      --bg: #07111e;
+      --panel: rgba(14, 28, 46, .94);
+      --line: rgba(120, 166, 198, .18);
+      --text: #edf8ff;
+      --muted: #8298aa;
+      --cyan: #22d9f5;
+      --green: #35e894;
+      --amber: #ffbd3d;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--text);
+      background:
+        linear-gradient(rgba(34,217,245,.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(34,217,245,.025) 1px, transparent 1px),
+        radial-gradient(circle at 15% 0, rgba(21,126,180,.22), transparent 35%),
+        var(--bg);
+      background-size: 32px 32px, 32px 32px, auto, auto;
+    }
+
+    .dashboard { width: min(1360px, calc(100% - 36px)); margin: auto; padding: 28px 0; }
+    .topbar, .heading, .connection, .mode, footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: 1.6rem; }
+    h1 span { color: var(--cyan); font-weight: 500; }
+    h2 { margin-top: 5px; font-size: 1.05rem; }
+    .eyebrow, .label { color: var(--cyan); font-size: .66rem; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
+    .connection { justify-content: flex-start; padding: 10px 14px; border: 1px solid rgba(53,232,148,.24); border-radius: 12px; background: rgba(53,232,148,.05); }
+    .connection strong, .connection small { display: block; }
+    .connection strong { color: var(--green); font-size: .8rem; }
+    .connection small { margin-top: 2px; color: var(--muted); font-size: .65rem; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 12px var(--green); }
+
+    .grid { display: grid; grid-template-columns: 1fr 1.3fr .85fr; gap: 15px; margin-top: 23px; }
+    .panel { padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: linear-gradient(145deg, var(--panel), rgba(8,19,33,.95)); box-shadow: 0 18px 45px rgba(0,0,0,.22); }
+    .tag { padding: 6px 9px; border: 1px solid rgba(34,217,245,.25); border-radius: 7px; color: var(--cyan); background: rgba(34,217,245,.06); font-size: .62rem; font-weight: 800; }
+
+    .tank-wrap { display: flex; align-items: center; justify-content: center; gap: 26px; min-height: 250px; }
+    .tank { position: relative; width: 125px; height: 190px; overflow: hidden; border: 3px solid #526c82; border-radius: 15px 15px 28px 28px; background: rgba(2,11,20,.75); }
+    .water { position: absolute; right: 0; bottom: 0; left: 0; height: 74%; background: linear-gradient(#28d8ee, #147be2); opacity: .78; }
+    .water::before { content: ""; position: absolute; top: -7px; left: -5%; width: 110%; height: 14px; border-radius: 50%; background: #67efff; }
+    .tank-value { position: absolute; z-index: 2; inset: 0; display: grid; place-content: center; font-size: 2rem; font-weight: 800; text-shadow: 0 2px 10px #07111e; }
+    .tank-value small { font-size: .75rem; }
+    .reading { min-width: 145px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .reading span { display: block; color: var(--muted); font-size: .68rem; }
+    .reading strong { display: block; margin-top: 5px; font-size: 1rem; }
+    .reading.primary strong { color: var(--cyan); font-size: 1.7rem; }
+
+    .process-main { display: flex; align-items: center; gap: 25px; min-height: 185px; }
+    .ring { display: grid; width: 145px; height: 145px; flex: none; place-content: center; border: 8px solid #1b3042; border-top-color: var(--cyan); border-right-color: var(--cyan); border-bottom-color: var(--cyan); border-radius: 50%; box-shadow: inset 0 0 24px rgba(34,217,245,.07), 0 0 14px rgba(34,217,245,.08); text-align: center; }
+    .ring strong { color: var(--cyan); font-size: 2.2rem; }
+    .ring small { display: block; margin-top: 4px; color: var(--muted); font-size: .56rem; letter-spacing: .1em; }
+    .process-copy .active { color: var(--green); font-size: .65rem; font-weight: 800; letter-spacing: .1em; }
+    .process-copy h3 { margin: 7px 0; font-size: 1rem; }
+    .process-copy p { color: var(--muted); font-size: .72rem; line-height: 1.5; }
+    .steps { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .step { padding: 10px 5px; border: 1px solid var(--line); border-radius: 9px; text-align: center; }
+    .step b { display: block; color: var(--green); font-size: .7rem; }
+    .step small { color: var(--muted); font-size: .58rem; }
+    .step.current { border-color: rgba(34,217,245,.45); background: rgba(34,217,245,.07); }
+    .step.current b { color: var(--cyan); }
+
+    .metrics { display: grid; gap: 12px; margin-top: 22px; }
+    .metric { padding: 17px; border: 1px solid var(--line); border-radius: 12px; background: rgba(3,13,24,.4); }
+    .metric span { color: var(--muted); font-size: .68rem; }
+    .metric strong { display: block; margin-top: 4px; font-size: 1.65rem; }
+    .metric strong small { color: var(--muted); font-size: .7rem; }
+    .normal { margin-top: 15px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--green); font-size: .7rem; }
+
+    .actuators { margin-top: 15px; }
+    .mode { justify-content: flex-start; padding: 3px; border: 1px solid var(--line); border-radius: 8px; }
+    .mode span { padding: 7px 14px; color: var(--muted); font-size: .62rem; font-weight: 800; }
+    .mode .selected { border-radius: 5px; color: #06131e; background: var(--cyan); }
+    .actuator-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 11px; margin-top: 17px; }
+    .actuator { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 11px; padding: 14px; border: 1px solid var(--line); border-radius: 11px; background: rgba(3,13,24,.4); }
+    .actuator-icon { display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid #3b5368; border-radius: 9px; color: var(--muted); font-weight: 900; }
+    .actuator span { display: block; color: var(--muted); font-size: .65rem; }
+    .actuator strong { font-size: .73rem; }
+    .state { padding: 5px 7px; border-radius: 5px; color: var(--muted) !important; background: rgba(130,152,170,.08); font-size: .55rem !important; font-weight: 900; }
+    .actuator.on { border-color: rgba(53,232,148,.35); }
+    .actuator.on .actuator-icon, .actuator.on .state { color: var(--green) !important; border-color: rgba(53,232,148,.4); background: rgba(53,232,148,.08); }
+
+    .bottom { display: grid; grid-template-columns: 1.5fr .7fr; gap: 15px; margin-top: 15px; }
+    .stream { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-top: 16px; }
+    .stream div { padding: 12px; border-left: 2px solid var(--cyan); background: rgba(3,13,24,.4); }
+    .stream span, .info span { display: block; color: var(--muted); font-size: .65rem; }
+    .stream strong { display: block; margin-top: 4px; font-size: .85rem; }
+    .info { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--line); }
+    .info strong { font-size: .68rem; }
+    footer { margin-top: 17px; padding: 0 3px; color: var(--muted); font-size: .65rem; }
+
+    @media (max-width: 1000px) {
+      .grid { grid-template-columns: 1fr 1fr; }
+      .environment { grid-column: 1/-1; }
+      .metrics { grid-template-columns: 1fr 1fr; }
+      .actuator-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 700px) {
+      .topbar { align-items: flex-start; flex-direction: column; }
+      .grid, .bottom, .metrics, .actuator-grid, .stream { grid-template-columns: 1fr; }
+      .environment { grid-column: auto; }
+      .tank-wrap, .process-main { flex-direction: column; }
+      .heading { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <main class="dashboard">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Industrial Smart Dosing System</p>
+        <h1>AutoHydro <span>Control System V1</span></h1>
+      </div>
+      <div class="connection"><i class="dot"></i><div><strong>System Online</strong><small>ESP32 · Firebase Realtime</small></div></div>
+    </header>
+
+    <section class="grid">
+      <article class="panel">
+        <div class="heading"><div><p class="label">Tank Monitoring</p><h2>Level Air Target</h2></div><span class="tag">HC-SR04</span></div>
+        <div class="tank-wrap">
+          <div class="tank"><div class="water"></div><div class="tank-value">74<small>%</small></div></div>
+          <div>
+            <div class="reading primary"><span>Jarak Sensor</span><strong>3.9 cm</strong></div>
+            <div class="reading"><span>Status Level</span><strong>Hampir Penuh</strong></div>
+            <div class="reading"><span>Batas Penuh</span><strong>≤ 3.7 cm</strong></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="heading"><div><p class="label">Process State</p><h2>Siklus Otomatis</h2></div><span class="tag">AUTO</span></div>
+        <div class="process-main">
+          <div class="ring"><strong>04</strong><small>TRANSFER</small></div>
+          <div class="process-copy"><span class="active">PUMP B ACTIVE</span><h3>Transfer ke tangki target</h3><p>Pompa berhenti otomatis ketika level mencapai batas penuh.</p></div>
+        </div>
+        <div class="steps">
+          <div class="step"><b>✓ AIR</b><small>15 detik</small></div>
+          <div class="step"><b>✓ NUTRISI</b><small>2 detik</small></div>
+          <div class="step"><b>✓ MIXING</b><small>10 detik</small></div>
+          <div class="step current"><b>4 TRANSFER</b><small>Berjalan</small></div>
+        </div>
+      </article>
+
+      <article class="panel environment">
+        <div class="heading"><div><p class="label">Environment</p><h2>Kondisi Ruangan</h2></div><span class="tag">DHT11</span></div>
+        <div class="metrics">
+          <div class="metric"><span>Suhu</span><strong>28.4<small> °C</small></strong></div>
+          <div class="metric"><span>Kelembapan</span><strong>71<small> %</small></strong></div>
+        </div>
+        <div class="normal">● Kondisi lingkungan normal</div>
+      </article>
+    </section>
+
+    <section class="panel actuators">
+      <div class="heading">
+        <div><p class="label">Actuator Status</p><h2>Monitoring Pompa dan Pengaduk</h2></div>
+        <div class="mode"><span>IDLE</span><span class="selected">AUTO</span><span>MANUAL</span></div>
+      </div>
+      <div class="actuator-grid">
+        <div class="actuator"><div class="actuator-icon">A</div><div><span>Pump A</span><strong>Pengisian Air</strong></div><span class="state">SELESAI</span></div>
+        <div class="actuator"><div class="actuator-icon">N</div><div><span>Pump Nutrisi</span><strong>Dosing Nutrisi</strong></div><span class="state">SELESAI</span></div>
+        <div class="actuator"><div class="actuator-icon">M</div><div><span>Agitator</span><strong>Pengadukan</strong></div><span class="state">SELESAI</span></div>
+        <div class="actuator on"><div class="actuator-icon">B</div><div><span>Pump B</span><strong>Pompa Transfer</strong></div><span class="state">ON</span></div>
+      </div>
+    </section>
+
+    <section class="bottom">
+      <article class="panel">
+        <div class="heading"><div><p class="label">Live Data Stream</p><h2>Firebase Realtime Database</h2></div><span class="tag">CONNECTED</span></div>
+        <div class="stream"><div><span>Jarak</span><strong>3.9 cm</strong></div><div><span>Suhu</span><strong>28.4 °C</strong></div><div><span>Kelembapan</span><strong>71%</strong></div><div><span>Mode</span><strong>AUTO</strong></div></div>
+      </article>
+      <article class="panel">
+        <p class="label">System Information</p>
+        <div class="info"><span>Device</span><strong>ESP32 Dev Module</strong></div>
+        <div class="info"><span>Firmware</span><strong>AutoHydro V1</strong></div>
+        <div class="info"><span>Wi-Fi RSSI</span><strong>-48 dBm</strong></div>
+        <div class="info"><span>Uptime</span><strong>01:24:18</strong></div>
+      </article>
+    </section>
+
+    <footer><span>AutoHydro Control System V1</span><span>Mode dokumentasi — data simulasi</span></footer>
+  </main>
+</body>
+</html>

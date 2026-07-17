@@ -1,0 +1,40 @@
+# Arduino build output
+build/
+app/build/
+*.bin
+*.elf
+*.hex
+*.map
+
+# PlatformIO output (jika digunakan)
+.pio/
+
+# Kredensial dan konfigurasi lokal
+**/secrets.h
+**/credentials.h
+.env
+.env.*
+!.env.example
+
+# Firebase local cache dan log
+.firebase/
+firebase-debug.log
+firebase-debug.*.log
+
+# Editor dan IDE
+.vscode/
+.idea/
+*.code-workspace
+*.swp
+*.swo
+
+# File sistem operasi
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Log dan file sementara
+*.log
+*.tmp
+*.bak
+*~
